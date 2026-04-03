@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>🔒 LOCKED WEB</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: black;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            font-family: monospace;
+        }
+        .lock-icon {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            font-size: 40px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px 15px;
+            border-radius: 50px;
+            z-index: 99999;
+            cursor: pointer;
+            border: 2px solid white;
+            backdrop-filter: blur(5px);
+            transition: 0.2s;
+        }
+        .lock-icon:active {
+            transform: scale(0.9);
+        }
+        .content {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .content img {
+            max-width: 90%;
+            max-height: 70%;
+            border-radius: 20px;
+            box-shadow: 0 0 20px cyan;
+        }
+        .warning {
+            color: red;
+            margin-top: 20px;
+            font-size: 18px;
+            text-align: center;
+        }
+        audio {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="lock-icon" id="lockBtn">🔒</div>
+
+<div class="content">
+    <!-- LO GANTI LINK PNG DI SINI BANGSAT -->
+    <img id="userImage" src="https://via.placeholder.com/500?text=GANTI+LINK+PNG+DISINI" alt="image">
+    <div class="warning" id="statusText">⚠️ WEB TERKUNCI ⚠️<br>TEKAN 🔒 DI KIRI ATAS UNTUK BUKA</div>
+</div>
+
+<audio id="bgSound" loop>
+    <source src="https://audio.jukehost.co.uk/nukvz1xtNrZZcTOQBelx78v1sLJj4Qrl" type="audio/mpeg">
+</audio>
+
+<script>
+    // ========== GANTI LINK PNG LO DI SINI ==========
+    // Hapus komentar dan ganti link punya lo:
+    document.getElementById('userImage').src = "LINK_PNG_LO_DISINI";
+    // Contoh: "https://i.imgur.com/xxx.png"
+    // ===============================================
+
+    let isLocked = true;  // awal terkunci
+
+    const audio = document.getElementById('bgSound');
+    const lockBtn = document.getElementById('lockBtn');
+    const statusText = document.getElementById('statusText');
+
+    // FUNGSI BUAT KUNCI (LOCK)
+    function applyLock() {
+        isLocked = true;
+        lockBtn.innerText = '🔒';
+        statusText.innerHTML = '⚠️ WEB TERKUNCI ⚠️<br>TEKAN 🔒 DI KIRI ATAS UNTUK BUKA';
+        statusText.style.color = 'red';
+        
+        // Sound auto full volume & play terus
+        audio.volume = 1.0;
+        audio.loop = true;
+        audio.play().catch(e => { setTimeout(() => audio.play(), 100); });
+        
+        // Lock fullscreen
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(e => {});
+        }
+        
+        // Lock history & back button
+        history.pushState(null, null, location.href);
+        
+        // Lock semua tombol
+        window.addEventListener('beforeunload', beforeUnloadHandler);
+        window.addEventListener('popstate', popStateHandler);
+        document.addEventListener('keydown', keyDownHandler);
+        document.addEventListener('contextmenu', contextMenuHandler);
+        
+        // Lock volume via interval (gak bisa beneran, tapi bikin annoying)
+        if (window.volumeInterval) clearInterval(window.volumeInterval);
+        window.volumeInterval = setInterval(() => {
+            if (audio.volume < 1.0) audio.volume = 1.0;
+        }, 50);
+        
+        // Lock fullscreen interval
+        if (window.fsInterval) clearInterval(window.fsInterval);
+        window.fsInterval = setInterval(() => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(e => {});
+            }
+        }, 300);
+    }
+
+    // FUNGSI BUKA KUNCI (UNLOCK)
+    function applyUnlock() {
+        isLocked = false;
+        lockBtn.innerText = '🔓';
+        statusText.innerHTML = '✅ WEB TERBUKA ✅<br>SEKARANG BISA KELUAR';
+        statusText.style.color = 'lime';
+        
+        // Matiin sound
+        audio.pause();
+        audio.currentTime = 0;
+        
+        // Matiin interval volume
+        if (window.volumeInterval) clearInterval(window.volumeInterval);
+        if (window.fsInterval) clearInterval(window.fsInterval);
+        
+        // Keluar dari fullscreen
+        if (document.fullscreenElement) {
+            document.exitFullscreen().catch(e => {});
+        }
+        
+        // Hapus semua event blocker
+        window.removeEventListener('beforeunload', beforeUnloadHandler);
+        window.removeEventListener('popstate', popStateHandler);
+        document.removeEventListener('keydown', keyDownHandler);
+        document.removeEventListener('contextmenu', contextMenuHandler);
+        
+        // Biarkan user bisa back
+        history.back();
+    }
+
+    // HANDLER UNTUK BLOKIR
+    function beforeUnloadHandler(e) {
+        if (isLocked) {
+            e.preventDefault();
+            e.returnValue = '';
+            return '';
+        }
+    }
+    
+    function popStateHandler() {
+        if (isLocked) {
+            history.pushState(null, null, location.href);
+            alert('🔒 WEB TERKUNCI! Tekan kunci 🔒 di kiri atas dulu.');
+        }
+    }
+    
+    function keyDownHandler(e) {
+        if (!isLocked) return;
+        const blockedKeys = ['Escape', 'Backspace', 'F5', 'F12', 'Home', 'VolumeDown', 'VolumeUp', 'AudioVolumeDown', 'AudioVolumeUp'];
+        if (blockedKeys.includes(e.key)) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        if (e.ctrlKey && (e.key === 'w' || e.key === 'r' || e.key === 'f5')) {
+            e.preventDefault();
+        }
+    }
+    
+    function contextMenuHandler(e) {
+        if (isLocked) e.preventDefault();
+    }
+
+    // TOMBOL KUNCI TEKAN = TOGGLE LOCK/UNLOCK
+    lockBtn.addEventListener('click', () => {
+        if (isLocked) {
+            applyUnlock();
+        } else {
+            applyLock();
+        }
+    });
+
+    // JALANKAN LOCK OTOMATIS SAAT LOAD
+    window.addEventListener('load', () => {
+        setTimeout(() => {
+            applyLock();
+        }, 100);
+    });
+</script>
+</body>
+</html>
